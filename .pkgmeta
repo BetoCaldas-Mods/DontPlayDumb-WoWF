@@ -1,0 +1,10 @@
+package-as: "!DontPlayDumb"
+
+enable-nolib-creation: no
+
+ignore:
+  - docs
+  - tests
+  - tools
+  - README.md
+  - CHANGELOG.md

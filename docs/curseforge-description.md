@@ -1,0 +1,33 @@
+# Don't Play Dumb
+
+*Psst! Over here, friend. Your interact key switched itself off again, didn't it?*
+
+Thirty addons in your bag, and one of them keeps flipping your settings behind your back. Which one? They all swear it wasn't them. Of course they do. Nobody in Booty Bay ever did anything either.
+
+Me? I'm an informant. I sit on the wire, I watch who touches what, and I talk. Cheap. (Cheaper than my cousin, and he's the one from Don't Be Fooled.)
+
+## What this beauty does
+
+- **I name names.** The moment an addon changes a setting I'm watching, I tell you in chat who did it, down to the file and the line:
+  *"Psst! **SomeAddon** set SoftTargetInteract = 0 (Core.lua:71). Don't play dumb, I saw it."*
+- **I know when it was you.** Changed it yourself in the game's options? I'll say so: *"That one was you, pal."* No framing the innocent.
+- **Nobody sneaks past me.** If a setting changes and I can't see who did it, I still tell you it happened *behind my back*.
+- **I don't flood your chat.** An addon flipping the same setting over and over gets one tip, then a summary when the minute is up: *"SomeAddon kept at it: changed 13 more times this minute."* But if it undoes something *you* just changed, you hear it at once.
+- **I keep a notebook.** Some addons change things as you log out, when chat is gone. Every tip, plus the value at login and logout, goes into my notebook (your SavedVariables file, `DontPlayDumb.lua`), the last 200 lines.
+- **I get in first.** My folder starts with `!`, so the game loads me before the other addons and nobody gets to the wire before me.
+
+## How to use it
+
+1. Install it. Out of the box I watch the interact key setting (`SoftTargetInteract`), the one everybody fights over.
+2. Play as usual. When a setting changes, I whisper the culprit's name in chat.
+3. Want me on another setting? `/dpd watch <setting name>`, for example `/dpd watch autoLootDefault`.
+
+## Commands
+
+- `/dpd`: what I'm watching, and the commands
+- `/dpd watch <cvar>`: watch one more setting (any CVar name, case doesn't matter)
+- `/dpd unwatch <cvar>`: stop watching it
+
+## The fine print
+
+I only *tell*. I never change a setting back, and I never switch anybody off. What you do with the name is your business.

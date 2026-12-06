@@ -1,0 +1,101 @@
+-- Minimal test helpers plus a fake WoW client: enough of the API for DontPlayDumb.lua to load and run.
+T = { passed = 0, failed = 0, print = print } -- print: the real one, the fake client replaces it
+
+local function show(v)
+	if type(v) == "string" then return string.format("%q", v) end
+	return tostring(v)
+end
+
+function T.eq(actual, expected, msg)
+	if actual ~= expected then
+		error((msg and (msg .. ": ") or "") .. "expected " .. show(expected) .. ", got " .. show(actual), 2)
+	end
+end
+
+-- True when some chat line contains text (plain find).
+function T.has(lines, text, msg)
+	for _, line in ipairs(lines) do
+		if line:find(text, 1, true) then return end
+	end
+	error((msg and (msg .. ": ") or "") .. "no line with " .. show(text) .. " in:\n  " .. table.concat(lines, "\n  "), 2)
+end
+
+function T.test(name, fn)
+	local ok, err = pcall(fn)
+	if ok then
+		T.passed = T.passed + 1
+	else
+		T.failed = T.failed + 1
+		T.print("FAIL  " .. name .. "\n      " .. tostring(err))
+	end
+end
+
+-- A stack line the way debugstack shows a call from an addon file.
+function T.from(addon, file, line)
+	return ('[string "@Interface/AddOns/%s/%s"]:%d: in function <...>\n'):format(addon, file, line or 1)
+end
+
+-- Loads the addon into a fresh fake client. Returns the game:
+--   game.chat        lines printed to chat, colour codes removed
+--   game.set(stack, name, value)   a SetCVar call made from that stack (CVAR_UPDATE fires first, as in the client)
+--   game.sneak(name, value)        a change no hook sees (CVAR_UPDATE only)
+--   game.advance(seconds)          time passes; due timers run
+--   game.event(name, ...)          fires an event at the addon's frame
+--   game.slash(msg)                types /dpd msg
+function T.game(savedDB)
+	local game = { chat = {}, now = 100 }
+	local hooks, timers, frame, stack = {}, {}, nil, ""
+	local cvars = {}
+
+	print = function(msg)
+		game.chat[#game.chat + 1] = tostring(msg):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	end
+	date = function() return "2026-12-06 12:00:00" end
+	GetTime = function() return game.now end
+	debugstack = function() return stack end
+	hooksecurefunc = function(a, b, c) hooks[#hooks + 1] = c or b end
+	CopyTable = function(t) local r = {} for k, v in pairs(t) do r[k] = v end return r end
+	C_Timer = { After = function(delay, fn) timers[#timers + 1] = { at = game.now + delay, fn = fn } end }
+	C_CVar = {
+		SetCVar = function() end,
+		GetCVar = function(name) return cvars[name:lower()] end,
+	}
+	CreateFrame = function()
+		frame = { RegisterEvent = function() end, UnregisterEvent = function() end }
+		function frame:SetScript(_, fn) self.onEvent = fn end
+		return frame
+	end
+	SlashCmdList = {}
+	DontPlayDumbDB = savedDB
+
+	local chunk, err = loadfile(PROJECT_ROOT .. "/DontPlayDumb.lua")
+	if not chunk then error(err, 2) end
+	chunk("!DontPlayDumb", {})
+
+	function game.advance(seconds)
+		game.now = game.now + (seconds or 0)
+		local due, keep = {}, {}
+		for _, t in ipairs(timers) do
+			if t.at <= game.now then due[#due + 1] = t else keep[#keep + 1] = t end
+		end
+		timers = keep
+		for _, t in ipairs(due) do t.fn() end
+	end
+	function game.event(name, ...) frame.onEvent(frame, name, ...) end
+	function game.set(fromStack, name, value)
+		stack = fromStack
+		cvars[name:lower()] = tostring(value)
+		game.event("CVAR_UPDATE", name, tostring(value))
+		for _, hook in ipairs(hooks) do hook(name, value) end -- both SetCVar and C_CVar.SetCVar
+		game.advance(0)
+	end
+	function game.sneak(name, value)
+		cvars[name:lower()] = tostring(value)
+		game.event("CVAR_UPDATE", name, tostring(value))
+		game.advance(0)
+	end
+	function game.slash(msg) SlashCmdList.DONTPLAYDUMB(msg) end
+
+	game.event("ADDON_LOADED", "!DontPlayDumb")
+	return game
+end

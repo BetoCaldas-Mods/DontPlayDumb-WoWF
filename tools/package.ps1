@@ -1,0 +1,42 @@
+# Builds dist\DontPlayDumb-<version>.zip for a manual CurseForge upload.
+# The zip holds one !DontPlayDumb folder with only the addon files; @project-version@ in the .toc becomes <version>.
+# Usage: powershell -File tools\package.ps1 -Version 1.0.0
+param([Parameter(Mandatory = $true)][string]$Version)
+$ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+
+$root = Resolve-Path (Join-Path $PSScriptRoot "..")
+$folder = "!DontPlayDumb"
+$toc = "$folder.toc"
+$include = @($toc, "DontPlayDumb.lua", "LICENSE")
+$dist = Join-Path $root "dist"
+New-Item -ItemType Directory -Force $dist | Out-Null
+$zipPath = Join-Path $dist "DontPlayDumb-$Version.zip"
+if (Test-Path $zipPath) { Remove-Item $zipPath }
+
+$zip = [System.IO.Compression.ZipFile]::Open($zipPath, "Create")
+try {
+	foreach ($item in $include) {
+		# -LiteralPath: the "!" and brackets in names must not be read as wildcards
+		$full = Join-Path $root $item
+		if (-not (Test-Path -LiteralPath $full)) { throw "missing $item" }
+		$files = if ((Get-Item -LiteralPath $full).PSIsContainer) { Get-ChildItem -LiteralPath $full -Recurse -File } else { Get-Item -LiteralPath $full }
+		foreach ($f in $files) {
+			# forward slashes: Windows PowerShell's Compress-Archive writes backslashes, which other tools misread
+			$rel = $f.FullName.Substring($root.Path.Length + 1).Replace("\", "/")
+			$entry = $zip.CreateEntry("$folder/$rel", "Optimal")
+			$out = $entry.Open()
+			try {
+				if ($f.Name -eq $toc) {
+					$text = [System.IO.File]::ReadAllText($f.FullName).Replace("@project-version@", $Version)
+					$bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($text)
+					$out.Write($bytes, 0, $bytes.Length)
+				} else {
+					$in = [System.IO.File]::OpenRead($f.FullName)
+					try { $in.CopyTo($out) } finally { $in.Dispose() }
+				}
+			} finally { $out.Dispose() }
+		}
+	}
+} finally { $zip.Dispose() }
+Write-Output "Built $zipPath"

@@ -1,0 +1,31 @@
+local SOMEONE = T.from("SomeAddon", "Core.lua", 12)
+
+T.test("/dpd watch adds a CVar, case ignored, and it is kept", function()
+	local game = T.game()
+	game.slash("watch autoLootDefault")
+	T.has(game.chat, "Eyes on autoLootDefault")
+	game.set(SOMEONE, "AUTOLOOTDEFAULT", "0")
+	T.has(game.chat, "SomeAddon set AUTOLOOTDEFAULT = 0")
+	T.eq(DontPlayDumbDB.watch.autolootdefault, true)
+end)
+
+T.test("/dpd unwatch stops the tips", function()
+	local game = T.game()
+	game.slash("unwatch SoftTargetInteract")
+	local before = #game.chat
+	game.set(SOMEONE, "SoftTargetInteract", "0")
+	T.eq(#game.chat, before)
+end)
+
+T.test("/dpd alone lists what is watched and the commands", function()
+	local game = T.game()
+	game.slash("")
+	T.has(game.chat, "Watching: softtargetinteract")
+	T.has(game.chat, "/dpd watch <cvar>")
+end)
+
+T.test("a saved watch list survives a reload", function()
+	T.game({ watch = { autolootdefault = true }, log = {} })
+	T.eq(DontPlayDumbDB.watch.softtargetinteract, nil)
+	T.eq(DontPlayDumbDB.watch.autolootdefault, true)
+end)

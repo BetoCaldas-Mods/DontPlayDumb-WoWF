@@ -1,0 +1,45 @@
+# Development
+
+The repository is the addon folder itself (`!DontPlayDumb`) plus dev files (`tools`, `tests`, `docs`) that are left
+out of releases.
+
+## Install from source
+
+Copy the repository into `World of Warcraft\_forever_\Interface\AddOns\!DontPlayDumb` (or use `tools/deploy.ps1`).
+The folder name must start with `!`: the client loads addons in name order, and Don't Play Dumb has to hook
+`SetCVar` before the others can keep their own copy of it.
+
+## How it works
+
+- `hooksecurefunc` on `SetCVar` and `C_CVar.SetCVar`; the culprit is the first addon (not `Blizzard_*`) in
+  `debugstack`. Only `Blizzard_*` frames in the stack means the player did it in the game's menus.
+- `CVAR_UPDATE` fires inside `SetCVar`, before the hooks. It waits one frame (`C_Timer.After(0)`) and only says
+  "behind my back" when no hook claimed the change.
+- The same culprit on the same CVar is told once per minute, then summed up; a change by someone else in between makes
+  the next tip immediate.
+- `DontPlayDumbDB.log` keeps the last 200 lines, colour codes removed, plus the values at login and logout.
+
+## Tests
+
+Requires Node.js. Lua code is tested with [fengari](https://github.com/fengari-lua/fengari) (no Lua install needed),
+against a fake client in `tests/bootstrap.lua`.
+
+```powershell
+cd tools; npm install; cd ..
+node tools/runlua.js tests/run_all.lua
+```
+
+## Releasing
+
+Build the zip and upload it on the CurseForge project's Files tab:
+
+```powershell
+powershell -File tools\package.ps1 -Version 1.0.0   # -> dist\DontPlayDumb-1.0.0.zip
+git tag v1.0.0; git push origin v1.0.0              # optional: mark the release in git
+```
+
+The zip holds a single `!DontPlayDumb` folder with the addon files only; `@project-version@` in the .toc becomes the
+version. `.pkgmeta` describes the same contents, in case CurseForge's tag packaging is turned on later.
+
+The CurseForge description is [curseforge-description.md](curseforge-description.md); the repository README uses
+the same text.

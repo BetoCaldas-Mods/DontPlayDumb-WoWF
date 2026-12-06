@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.0.0 (unreleased)
+
+First version. A goblin informant tells you which addon changed your game settings.
+
+### Added
+- Watches the interact key setting (SoftTargetInteract) out of the box; `/dpd watch` and `/dpd unwatch` add or remove any other setting.
+- Every change names the addon, file and line that made it, or says it came from the game's own menus.
+- Changes nobody can be blamed for are still reported.
+- An addon flipping the same setting over and over gets one tip, then a summary at the end of the minute; undoing your own change is reported at once.
+- A notebook in SavedVariables keeps the last 200 tips, plus the values at login and logout.
