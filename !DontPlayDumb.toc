@@ -7,5 +7,7 @@
 ## SavedVariables: DontPlayDumbDB
 
 DontPlayDumb.lua
-UI\HistoryWindow.lua
+UI\Window.lua
+UI\HistoryTab.lua
+UI\WeightTab.lua
 UI\MinimapButton.lua

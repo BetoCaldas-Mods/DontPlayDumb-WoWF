@@ -179,6 +179,8 @@ SlashCmdList.DONTPLAYDUMB = function(msg)
         Say("Eyes on |cffffffff" .. arg .. "|r. Nobody touches it without me knowing.")
     elseif cmd == "history" and ns.ToggleHistory then
         ns.ToggleHistory()
+    elseif cmd == "weight" and ns.ToggleWeight then
+        ns.ToggleWeight()
     elseif cmd == "minimap" and ns.ToggleMinimapButton then
         ns.ToggleMinimapButton()
     elseif cmd == "unwatch" and arg ~= "" then
@@ -189,6 +191,6 @@ SlashCmdList.DONTPLAYDUMB = function(msg)
         for name in pairs(watch) do names[#names + 1] = name end
         table.sort(names)
         Say("Watching: " .. (#names > 0 and table.concat(names, ", ") or "nothing"))
-        Say("/dpd history  |  /dpd watch <cvar>  |  /dpd unwatch <cvar>  |  /dpd minimap")
+        Say("/dpd history  |  /dpd weight  |  /dpd watch <cvar>  |  /dpd unwatch <cvar>  |  /dpd minimap")
     end
 end

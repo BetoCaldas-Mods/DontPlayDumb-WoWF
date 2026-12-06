@@ -1,6 +1,7 @@
 local _, ns = ...
 
--- Round button on the minimap edge with the goblin. Click opens the history, drag moves it
+-- Round button on the minimap edge with the goblin. Click opens the history, right click the
+-- memory and CPU tab, drag moves it
 -- around the minimap. /dpd minimap hides or shows it.
 local LOGO = "Interface\\AddOns\\!DontPlayDumb\\Media\\Logo"
 local button
@@ -33,6 +34,7 @@ local function Tooltip(self)
 		GameTooltip:AddLine("Nobody touched your settings yet.", 0.6, 0.6, 0.6)
 	end
 	GameTooltip:AddLine("Click: who changed what")
+	GameTooltip:AddLine("Right click: who's heavy (memory and CPU)")
 	GameTooltip:AddLine("Drag: move me")
 	GameTooltip:Show()
 end
@@ -61,7 +63,9 @@ local function Create()
 	border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
 	border:SetPoint("TOPLEFT")
 
-	button:SetScript("OnClick", function() ns.ToggleHistory() end)
+	button:SetScript("OnClick", function(_, mouse)
+		if mouse == "RightButton" then ns.ToggleWeight() else ns.ToggleHistory() end
+	end)
 	button:SetScript("OnDragStart", function(self)
 		self:LockHighlight()
 		self:SetScript("OnUpdate", OnDrag)

@@ -74,7 +74,25 @@ function T.game(savedDB)
 	-- the .toc's files, in order, sharing one namespace (the UI files only build frames at login,
 	-- and the fake client has no Minimap, so none get built)
 	game.ns = {}
-	for _, file in ipairs({ "DontPlayDumb.lua", "UI/HistoryWindow.lua", "UI/MinimapButton.lua" }) do
+	-- game.addons: { name, loaded, mem (KB), cpu (ms) } for the weight tab; game.profiler = false removes the CPU meter
+	game.addons, game.profiler = {}, true
+	local function find(name)
+		for _, a in ipairs(game.addons) do if a.name == name then return a end end
+	end
+	C_AddOns = {
+		GetNumAddOns = function() return #game.addons end,
+		GetAddOnInfo = function(i) return game.addons[i].name end,
+		IsAddOnLoaded = function(name) local a = find(name) return a ~= nil and a.loaded end,
+	}
+	UpdateAddOnMemoryUsage = function() game.memoryUpdates = (game.memoryUpdates or 0) + 1 end
+	GetAddOnMemoryUsage = function(name) return find(name).mem end
+	Enum = { AddOnProfilerMetric = { RecentAverageTime = 7 } }
+	C_AddOnProfiler = { GetAddOnMetric = function(name, metric)
+		if metric ~= 7 then error("wrong metric") end
+		return find(name).cpu
+	end }
+
+	for _, file in ipairs({ "DontPlayDumb.lua", "UI/Window.lua", "UI/HistoryTab.lua", "UI/WeightTab.lua", "UI/MinimapButton.lua" }) do
 		local chunk, err = loadfile(PROJECT_ROOT .. "/" .. file)
 		if not chunk then error(err, 2) end
 		chunk("!DontPlayDumb", game.ns)

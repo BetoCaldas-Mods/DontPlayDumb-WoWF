@@ -20,8 +20,11 @@ The folder name must start with `!`: the client loads addons in name order, and 
 - `DontPlayDumbDB.log` keeps the last 200 lines, colour codes removed, plus the values at login and logout.
 - `DontPlayDumbDB.history` (last 300 entries) holds every change by an addon or by someone unseen, unthrottled;
   the same culprit on the same CVar within 10 minutes grows the last entry (`count`, `value`, `last`). Player
-  changes are left out. `UI/HistoryWindow.lua` shows it; `UI/MinimapButton.lua` opens it. Both build their frames
-  at `PLAYER_LOGIN` (`ns.onLogin`) or on first use.
+  changes are left out.
+- `UI/Window.lua` is the window; tabs register with `ns.AddTab` (`UI/HistoryTab.lua`, `UI/WeightTab.lua`).
+  The weight tab reads `GetAddOnMemoryUsage` and `C_AddOnProfiler.GetAddOnMetric(name, RecentAverageTime)` every
+  3 s, only while it shows. `UI/MinimapButton.lua`: left click history, right click weight. Frames are built at
+  `PLAYER_LOGIN` (`ns.onLogin`) or on first use.
 
 ## Logo
 
