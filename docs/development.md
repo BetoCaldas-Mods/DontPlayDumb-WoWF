@@ -1,6 +1,6 @@
 # Development
 
-The repository is the addon folder itself (`!DontPlayDumb`) plus dev files (`tools`, `tests`, `docs`) that are left
+The repository is the addon folder itself (`!DontPlayDumb`) plus dev files (`art`, `tools`, `tests`, `docs`) that are left
 out of releases.
 
 ## Install from source
@@ -18,6 +18,12 @@ The folder name must start with `!`: the client loads addons in name order, and 
 - The same culprit on the same CVar is told once per minute, then summed up; a change by someone else in between makes
   the next tip immediate.
 - `DontPlayDumbDB.log` keeps the last 200 lines, colour codes removed, plus the values at login and logout.
+
+## Logo
+
+`art/goblin-gear.svg` is the source: the Don't Be Fooled goblin in front of a steel gear. `node tools/export-art.js`
+renders the CurseForge PNGs (`art/export/logo-400.png`, `logo-1024.png`, `logo-64.png`) and the in-game
+`Media/Logo.tga` (the addon list icon, `## IconTexture` in the .toc).
 
 ## Tests
 

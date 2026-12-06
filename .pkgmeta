@@ -3,6 +3,7 @@ package-as: "!DontPlayDumb"
 enable-nolib-creation: no
 
 ignore:
+  - art
   - docs
   - tests
   - tools

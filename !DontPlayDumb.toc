@@ -3,6 +3,7 @@
 ## Notes: A goblin informant who tells you which addon changed your game settings.
 ## Notes-ptBR: Um goblin informante que conta qual addon mexeu nas suas configurações do jogo.
 ## Version: @project-version@
+## IconTexture: Interface\AddOns\!DontPlayDumb\Media\Logo
 ## SavedVariables: DontPlayDumbDB
 
 DontPlayDumb.lua

@@ -1,3 +1,5 @@
+<img src="art/export/logo-400.png" width="128" align="right" alt="Goblin in front of a steel gear">
+
 # Don't Play Dumb
 
 *Psst! Over here, friend. Your interact key switched itself off again, didn't it?*
