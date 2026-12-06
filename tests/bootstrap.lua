@@ -51,12 +51,23 @@ function T.game(savedDB)
 		game.chat[#game.chat + 1] = tostring(msg):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 	end
 	-- date(fmt, t) shows the time it was given as "T<t>", so history lines can be checked
-	date = function(_, t) return t and ("T" .. t) or "2026-12-06 12:00:00" end
+	-- date("*t") is the computer's clock: game.clock; GetGameTime() the server's: game.server
+	game.clock, game.server, game.locale = { hour = 15, min = 47 }, { 12, 48 }, "ptBR"
+	date = function(fmt, t)
+		if fmt == "*t" then return game.clock end
+		return t and ("T" .. t) or "2026-12-06 12:00:00"
+	end
+	GetGameTime = function() return game.server[1], game.server[2] end
+	GetLocale = function() return game.locale end
 	time = function() return game.now end
 	wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 	GetTime = function() return game.now end
 	debugstack = function() return stack end
-	hooksecurefunc = function(a, b, c) hooks[#hooks + 1] = c or b end
+	-- the SetCVar hooks are kept apart from hooks on frames (game.textHooks[region] = fn)
+	game.textHooks = {}
+	hooksecurefunc = function(a, b, c)
+		if not c or a == C_CVar then hooks[#hooks + 1] = c or b else game.textHooks[a] = c end
+	end
 	CopyTable = function(t) local r = {} for k, v in pairs(t) do r[k] = v end return r end
 	C_Timer = { After = function(delay, fn) timers[#timers + 1] = { at = game.now + delay, fn = fn } end }
 	C_CVar = {
@@ -92,7 +103,7 @@ function T.game(savedDB)
 		return find(name).cpu
 	end }
 
-	for _, file in ipairs({ "DontPlayDumb.lua", "UI/Window.lua", "UI/HistoryTab.lua", "UI/WeightTab.lua", "UI/MinimapButton.lua" }) do
+	for _, file in ipairs({ "DontPlayDumb.lua", "LocalTime.lua", "UI/Window.lua", "UI/HistoryTab.lua", "UI/WeightTab.lua", "UI/MinimapButton.lua" }) do
 		local chunk, err = loadfile(PROJECT_ROOT .. "/" .. file)
 		if not chunk then error(err, 2) end
 		chunk("!DontPlayDumb", game.ns)

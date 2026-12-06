@@ -8,7 +8,7 @@ Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $folder = "!DontPlayDumb"
 $toc = "$folder.toc"
-$include = @($toc, "DontPlayDumb.lua", "LICENSE", "Media", "UI")
+$include = @($toc, "DontPlayDumb.lua", "LocalTime.lua", "LICENSE", "Media", "UI")
 $dist = Join-Path $root "dist"
 New-Item -ItemType Directory -Force $dist | Out-Null
 $zipPath = Join-Path $dist "DontPlayDumb-$Version.zip"

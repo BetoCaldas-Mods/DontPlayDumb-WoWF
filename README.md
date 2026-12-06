@@ -18,6 +18,7 @@ Me? I'm an informant. I sit on the wire, I watch who touches what, and I talk. C
 - **I keep a notebook.** Some addons change things as you log out, when chat is gone. Every tip, plus the value at login and logout, goes into my notebook (your SavedVariables file, `DontPlayDumb.lua`), the last 200 lines.
 - **My little black book.** Click my goblin face by the minimap and I open the history: every change other addons made to your settings, newest first, with the culprit, the value, the file and line, and when. An addon that keeps at it gets one line with a count (*"x14, last at 08:10"*), not a page of the same thing. Your own changes stay out of it; I'm not here to rat *you* out. Drag the button anywhere around the minimap.
 - **I know who's eating your frames.** Right-click my button and I show you every loaded addon (me too, I've got nothing to hide) with its memory and how much of each frame it chews: milliseconds and a share of the frame. Heaviest on top, updated every 3 seconds, click **Memory** or **CPU** to sort. Red means it's costing you frames; orange means keep an eye on it. CPU numbers come from the game's own addon meter, so they're honest.
+- **Server time? I'll translate.** Event boards and notices say *"Sunday from 14h to 16h"* in the realm's time, not yours. Ha! Classic. I add your own clock's time right next to it, the one your minimap shows: *"Domingo de 14h às 16h (17h às 19h no seu horário)"*. Books, letters and notices, the quest window and NPC announcements in chat. Only real clock times get the treatment ("14:00", "2 PM", "from 14h to 16h", "at 20h"); a "lasts 2h" stays a duration. The original text stays put, and `/dpd times` switches it off.
 - **I get in first.** My folder starts with `!`, so the game loads me before the other addons and nobody gets to the wire before me.
 
 ## How to use it
@@ -32,6 +33,7 @@ Me? I'm an informant. I sit on the wire, I watch who touches what, and I talk. C
 - `/dpd`: what I'm watching, and the commands
 - `/dpd history`: open or close the history
 - `/dpd weight`: open or close the memory and CPU list
+- `/dpd times`: switch your-time notes next to server times off or on
 - `/dpd minimap`: hide or show the minimap button
 - `/dpd watch <cvar>`: watch one more setting (any CVar name, case doesn't matter)
 - `/dpd unwatch <cvar>`: stop watching it

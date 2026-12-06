@@ -21,6 +21,11 @@ The folder name must start with `!`: the client loads addons in name order, and 
 - `DontPlayDumbDB.history` (last 300 entries) holds every change by an addon or by someone unseen, unthrottled;
   the same culprit on the same CVar within 10 minutes grows the last entry (`count`, `value`, `last`). Player
   changes are left out.
+- `LocalTime.lua`: `ns.ServerOffset()` is `date("*t")` minus `GetGameTime()`, rounded to 15 min; `ns.LocalTimes(text,
+  offset)` appends your time after clock times (styles `14h`, `14:00`, `2 PM`; ranges joined by às/a/e/-/to; a lone
+  `14h` only after às/das/até/at/from/until). Hooks `SetText` of `ItemTextPageText` (SimpleHTML) and the quest text
+  FontStrings, plus chat filters on system and NPC messages, at `PLAYER_LOGIN`. Text already converted (it has the
+  green `|cff33cc33(`) is left as is.
 - `UI/Window.lua` is the window; tabs register with `ns.AddTab` (`UI/HistoryTab.lua`, `UI/WeightTab.lua`).
   The weight tab reads `GetAddOnMemoryUsage` and `C_AddOnProfiler.GetAddOnMetric(name, RecentAverageTime)` every
   3 s, only while it shows. `UI/MinimapButton.lua`: left click history, right click weight. Frames are built at
