@@ -14,17 +14,21 @@ Me? I'm an informant. I sit on the wire, I watch who touches what, and I talk. C
 - **Nobody sneaks past me.** If a setting changes and I can't see who did it, I still tell you it happened *behind my back*.
 - **I don't flood your chat.** An addon flipping the same setting over and over gets one tip, then a summary when the minute is up: *"SomeAddon kept at it: changed 13 more times this minute."* But if it undoes something *you* just changed, you hear it at once.
 - **I keep a notebook.** Some addons change things as you log out, when chat is gone. Every tip, plus the value at login and logout, goes into my notebook (your SavedVariables file, `DontPlayDumb.lua`), the last 200 lines.
+- **My little black book.** Click my goblin face by the minimap and I open the history: every change other addons made to your settings, newest first, with the culprit, the value, the file and line, and when. An addon that keeps at it gets one line with a count (*"x14, last at 08:10"*), not a page of the same thing. Your own changes stay out of it; I'm not here to rat *you* out. Drag the button anywhere around the minimap.
 - **I get in first.** My folder starts with `!`, so the game loads me before the other addons and nobody gets to the wire before me.
 
 ## How to use it
 
 1. Install it. Out of the box I watch the interact key setting (`SoftTargetInteract`), the one everybody fights over.
 2. Play as usual. When a setting changes, I whisper the culprit's name in chat.
-3. Want me on another setting? `/dpd watch <setting name>`, for example `/dpd watch autoLootDefault`.
+3. Want the whole story? Click the goblin by the minimap, or type `/dpd history`.
+4. Want me on another setting? `/dpd watch <setting name>`, for example `/dpd watch autoLootDefault`.
 
 ## Commands
 
 - `/dpd`: what I'm watching, and the commands
+- `/dpd history`: open or close the history
+- `/dpd minimap`: hide or show the minimap button
 - `/dpd watch <cvar>`: watch one more setting (any CVar name, case doesn't matter)
 - `/dpd unwatch <cvar>`: stop watching it
 

@@ -50,7 +50,10 @@ function T.game(savedDB)
 	print = function(msg)
 		game.chat[#game.chat + 1] = tostring(msg):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 	end
-	date = function() return "2026-12-06 12:00:00" end
+	-- date(fmt, t) shows the time it was given as "T<t>", so history lines can be checked
+	date = function(_, t) return t and ("T" .. t) or "2026-12-06 12:00:00" end
+	time = function() return game.now end
+	wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 	GetTime = function() return game.now end
 	debugstack = function() return stack end
 	hooksecurefunc = function(a, b, c) hooks[#hooks + 1] = c or b end
@@ -68,9 +71,14 @@ function T.game(savedDB)
 	SlashCmdList = {}
 	DontPlayDumbDB = savedDB
 
-	local chunk, err = loadfile(PROJECT_ROOT .. "/DontPlayDumb.lua")
-	if not chunk then error(err, 2) end
-	chunk("!DontPlayDumb", {})
+	-- the .toc's files, in order, sharing one namespace (the UI files only build frames at login,
+	-- and the fake client has no Minimap, so none get built)
+	game.ns = {}
+	for _, file in ipairs({ "DontPlayDumb.lua", "UI/HistoryWindow.lua", "UI/MinimapButton.lua" }) do
+		local chunk, err = loadfile(PROJECT_ROOT .. "/" .. file)
+		if not chunk then error(err, 2) end
+		chunk("!DontPlayDumb", game.ns)
+	end
 
 	function game.advance(seconds)
 		game.now = game.now + (seconds or 0)

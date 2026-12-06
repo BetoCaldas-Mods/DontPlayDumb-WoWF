@@ -1,6 +1,6 @@
 dofile(PROJECT_ROOT .. "/tests/bootstrap.lua")
 
-local suites = { "test_snitch", "test_commands" }
+local suites = { "test_snitch", "test_commands", "test_history" }
 for _, name in ipairs(suites) do
 	local chunk, err = loadfile(PROJECT_ROOT .. "/tests/" .. name .. ".lua")
 	local ok = chunk ~= nil

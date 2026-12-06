@@ -3,11 +3,19 @@
 -- The "!" in the folder name makes it load before the other addons, so it
 -- hooks SetCVar before they can keep their own copy of it.
 
-local ME = "!DontPlayDumb"
+local ADDON, ns = ...
+ns = ns or {}
+local ME = ADDON or "!DontPlayDumb"
 local TAG = "|cff33cc33[Don't Play Dumb]|r "
 local DEFAULT_WATCH = { softtargetinteract = true }
 
 local MAX_LOG = 200
+local MAX_HISTORY = 300
+local MERGE = 600 -- seconds: the same culprit changing the same CVar again within this joins its last history line
+
+ns.NAME, ns.TAG = "Don't Play Dumb", TAG
+ns.onLogin = {}    -- functions run at PLAYER_LOGIN (the UI files add theirs)
+ns.onHistory = {}  -- functions run when the history gets a change
 
 -- Chat, plus a notebook in SavedVariables: changes made at logout never reach the chat.
 -- quiet: the notebook only (session markers, login and logout values).
@@ -19,6 +27,29 @@ local function Say(msg, quiet)
         while #log > MAX_LOG do table.remove(log, 1) end
     end
 end
+
+ns.Say = Say
+
+-- The history the window shows: every change made by an addon, or by someone unseen
+-- (addon nil). Your own changes in the game's menus are left out. A culprit that keeps
+-- changing the same CVar grows its last line (count, last value, last time) instead of
+-- filling the list.
+local function Record(name, value, addon, where)
+    local history = DontPlayDumbDB and DontPlayDumbDB.history
+    if not history then return end
+    local now = time()
+    local last = history[#history]
+    if last and last.addon == addon and last.cvar:lower() == name:lower() and now - last.last <= MERGE then
+        last.count, last.value, last.last = last.count + 1, tostring(value), now
+        last.where = where or last.where
+    else
+        history[#history + 1] = { cvar = name, value = tostring(value), addon = addon, where = where,
+            first = now, last = now, count = 1 }
+        while #history > MAX_HISTORY do table.remove(history, 1) end
+    end
+    for _, fn in ipairs(ns.onHistory) do fn() end
+end
+ns.Record = Record
 
 local function Watched(name)
     return type(name) == "string" and DontPlayDumbDB and DontPlayDumbDB.watch[name:lower()]
@@ -55,6 +86,7 @@ local function Snitch(name, value)
     local now = GetTime()
     if key == lastKey and now == lastTime then return end
     lastKey, lastTime = key, now
+    if where ~= "Blizzard" then Record(name, value, addon, where) end
 
     -- Someone else touched it since this culprit's last tip (you, in the menu): the
     -- culprit undoing it is news, told at once. Otherwise repeats are counted and
@@ -109,6 +141,8 @@ f:SetScript("OnEvent", function(_, event, a1, a2)
         DontPlayDumbDB = DontPlayDumbDB or {}
         DontPlayDumbDB.watch = DontPlayDumbDB.watch or CopyTable(DEFAULT_WATCH)
         DontPlayDumbDB.log = DontPlayDumbDB.log or {}
+        DontPlayDumbDB.history = DontPlayDumbDB.history or {}
+        DontPlayDumbDB.minimap = DontPlayDumbDB.minimap or { angle = 200 }
         f:UnregisterEvent("ADDON_LOADED")
         f:RegisterEvent("PLAYER_LOGIN")
         f:RegisterEvent("PLAYER_LOGOUT")
@@ -118,6 +152,9 @@ f:SetScript("OnEvent", function(_, event, a1, a2)
             local now = C_CVar and C_CVar.GetCVar and C_CVar.GetCVar(name)
             Say(("%s: %s is %s"):format(event == "PLAYER_LOGIN" and "Login" or "Logout", name, tostring(now)), true)
         end
+        if event == "PLAYER_LOGIN" then
+            for _, fn in ipairs(ns.onLogin) do fn() end
+        end
     elseif Watched(a1) then
         -- The event fires inside SetCVar, before the hooks: wait a frame to see if one claims it.
         local lname = a1:lower()
@@ -125,6 +162,7 @@ f:SetScript("OnEvent", function(_, event, a1, a2)
         C_Timer.After(0, function()
             if claimed[lname] then return end
             local now = C_CVar and C_CVar.GetCVar and C_CVar.GetCVar(a1) or a2
+            Record(a1, now, nil, nil)
             Say(("|cffffffff%s|r just changed to |cffffffff%s|r behind my back. Somebody's sneaky.")
                 :format(a1, tostring(now)))
         end)
@@ -139,6 +177,10 @@ SlashCmdList.DONTPLAYDUMB = function(msg)
     if cmd == "watch" and arg ~= "" then
         watch[arg:lower()] = true
         Say("Eyes on |cffffffff" .. arg .. "|r. Nobody touches it without me knowing.")
+    elseif cmd == "history" and ns.ToggleHistory then
+        ns.ToggleHistory()
+    elseif cmd == "minimap" and ns.ToggleMinimapButton then
+        ns.ToggleMinimapButton()
     elseif cmd == "unwatch" and arg ~= "" then
         watch[arg:lower()] = nil
         Say("Fine, I'll look the other way on |cffffffff" .. arg .. "|r.")
@@ -147,6 +189,6 @@ SlashCmdList.DONTPLAYDUMB = function(msg)
         for name in pairs(watch) do names[#names + 1] = name end
         table.sort(names)
         Say("Watching: " .. (#names > 0 and table.concat(names, ", ") or "nothing"))
-        Say("/dpd watch <cvar>  |  /dpd unwatch <cvar>")
+        Say("/dpd history  |  /dpd watch <cvar>  |  /dpd unwatch <cvar>  |  /dpd minimap")
     end
 end
