@@ -132,6 +132,7 @@ function T.game(savedDB)
 		game.advance(0)
 	end
 	function game.slash(msg) SlashCmdList.DONTPLAYDUMB(msg) end
+	function game.preset(name, value) cvars[name:lower()] = tostring(value) end -- a value the client had before any addon ran
 
 	game.event("ADDON_LOADED", "!DontPlayDumb")
 	return game

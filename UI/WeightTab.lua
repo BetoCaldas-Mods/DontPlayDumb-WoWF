@@ -1,16 +1,20 @@
 local ADDON, ns = ...
 
--- The "Who's heavy" tab: memory and CPU of every loaded addon, this one included, refreshed
--- every few seconds while it shows. Memory is Lua memory (GetAddOnMemoryUsage, in KB); CPU is
+-- The "Who's heavy" tab: memory and CPU of every loaded addon, this one included. CPU is
 -- the game's own addon profiler (C_AddOnProfiler), the average time per frame over the last
--- few seconds, in milliseconds. Click Memory or CPU to sort by it.
-local REFRESH = 3      -- seconds between updates while the tab shows
+-- few seconds, in milliseconds, refreshed every few seconds while the tab shows (cheap).
+-- Memory is Lua memory (GetAddOnMemoryUsage, in KB). Measuring it (UpdateAddOnMemoryUsage)
+-- walks all of Lua's memory and freezes the game for a moment with many addons, so it is
+-- measured only when the tab opens and when you click "Measure memory".
+-- Click Memory or CPU to sort by it.
+local REFRESH = 3      -- seconds between CPU updates while the tab shows
 local ROW_HEIGHT = 16
 local HEAVY_MS, BUSY_MS = 1, 0.3  -- red at or above HEAVY_MS per frame, orange at or above BUSY_MS
 local BIG_MB = 50                 -- orange memory from here
 
 local sortKey = "cpu"
 local page, content, rows, header, footer = nil, nil, {}, {}, nil
+local measuredAt -- GetTime() of the last memory measure
 
 local function CPUMetric()
 	return C_AddOnProfiler and C_AddOnProfiler.GetAddOnMetric and Enum and Enum.AddOnProfilerMetric
@@ -18,8 +22,9 @@ local function CPUMetric()
 end
 
 -- Every loaded addon: { name, mem (KB), cpu (ms per frame, nil without a profiler), me }.
-function ns.ReadWeights()
-	UpdateAddOnMemoryUsage()
+-- measure: take a fresh memory reading first (slow); otherwise memory is the last one taken.
+function ns.ReadWeights(measure)
+	if measure then UpdateAddOnMemoryUsage() end
 	local metric = CPUMetric()
 	local list = {}
 	for i = 1, C_AddOns.GetNumAddOns() do
@@ -96,9 +101,10 @@ local function Row(i)
 	return row
 end
 
-local function Refresh()
+local function Refresh(measure)
 	if not page or not ns.TabShown("weight") then return end
-	local list = ns.SortWeights(ns.ReadWeights(), sortKey)
+	if measure then measuredAt = GetTime() end
+	local list = ns.SortWeights(ns.ReadWeights(measure), sortKey)
 	local fps = GetFramerate()
 	local totalMem, totalCPU = 0, 0
 	for i, a in ipairs(list) do
@@ -122,13 +128,21 @@ local function Refresh()
 	header.mem:SetText(sortKey == "mem" and "Memory v" or "Memory")
 	header.cpu:SetText((sortKey == "cpu" and cpuOn) and "CPU / frame v" or "CPU / frame")
 	if cpuOn then
-		footer:SetText(("%d addons: %s, %s per frame (%.1f%% of a frame at %d FPS). Updates every %d s.")
+		footer:SetText(("%d addons: %s, %s per frame (%.1f%% of a frame at %d FPS). Memory measured %s.")
 			:format(#list, ns.FormatMemory(totalMem), ns.FormatCPU(totalCPU), ns.FramePercent(totalCPU, fps) or 0,
-				math.floor(fps + 0.5), REFRESH))
+				math.floor(fps + 0.5), ns.Ago(measuredAt and GetTime() - measuredAt)))
 	else
-		footer:SetText(("%d addons: %s. This client has no CPU meter for addons. Updates every %d s.")
-			:format(#list, ns.FormatMemory(totalMem), REFRESH))
+		footer:SetText(("%d addons: %s. This client has no CPU meter for addons. Memory measured %s.")
+			:format(#list, ns.FormatMemory(totalMem), ns.Ago(measuredAt and GetTime() - measuredAt)))
 	end
+end
+
+-- "just now", "12 s ago", "3 min ago"; "never" for nil.
+function ns.Ago(seconds)
+	if not seconds then return "never" end
+	if seconds < 5 then return "just now" end
+	if seconds < 60 then return ("%d s ago"):format(math.floor(seconds)) end
+	return ("%d min ago"):format(math.floor(seconds / 60))
 end
 
 local function Build(p)
@@ -143,7 +157,7 @@ local function Build(p)
 		fs:SetText(text)
 		b.SetText = function(_, t) fs:SetText(t) end
 		if key then
-			b:SetScript("OnClick", function() sortKey = key Refresh() end)
+			b:SetScript("OnClick", function() sortKey = key Refresh(false) end)
 			b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
 		end
 		return b
@@ -163,7 +177,13 @@ local function Build(p)
 
 	footer = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	footer:SetPoint("BOTTOMLEFT", 6, 8)
-	footer:SetPoint("BOTTOMRIGHT", -6, 8)
+	footer:SetPoint("BOTTOMRIGHT", -130, 8)
+
+	local measure = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+	measure:SetSize(120, 22)
+	measure:SetPoint("BOTTOMRIGHT", -4, 3)
+	measure:SetText("Measure memory")
+	measure:SetScript("OnClick", function() Refresh(true) end)
 	footer:SetJustifyH("LEFT")
 
 	local elapsed = 0
@@ -171,9 +191,10 @@ local function Build(p)
 		elapsed = elapsed + dt
 		if elapsed >= REFRESH then
 			elapsed = 0
-			Refresh()
+			Refresh(false)
 		end
 	end)
 end
 
-ns.AddTab("weight", "Who's heavy", Build, Refresh)
+-- Opening the tab measures memory once; the timer after that only reads CPU.
+ns.AddTab("weight", "Who's heavy", Build, function() Refresh(true) end)

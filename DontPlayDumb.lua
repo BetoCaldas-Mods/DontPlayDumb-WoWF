@@ -76,11 +76,26 @@ local lastKey, lastTime -- both hooks can fire for one change: tell it once
 local claimed = {}      -- [cvar] = a hook saw who changed it (CVAR_UPDATE fires before the hooks)
 local tips = {}         -- [cvar@culprit] = { at = last told, more = changes since, value = last value }
 local lastWho = {}      -- [cvar] = who changed it last
+local known = {}        -- [cvar] = its value as last seen: setting it to that again is no news
+
+-- SetCVar takes numbers and booleans too; the game keeps strings.
+local function Norm(value)
+    if value == true then return "1" elseif value == false then return "0" end
+    return tostring(value)
+end
+
+local function Learn(name)
+    known[name:lower()] = C_CVar and C_CVar.GetCVar and C_CVar.GetCVar(name) or nil
+end
 
 local function Snitch(name, value)
     if not Watched(name) then return end
     local lname = name:lower()
     claimed[lname] = true
+    -- Some addons set a CVar to the value it already has, over and over (Lueur does, near
+    -- every NPC). Nothing changed, so nothing to tell.
+    if known[lname] ~= nil and known[lname] == Norm(value) then return end
+    known[lname] = Norm(value)
     local addon, where = Culprit(debugstack(2, 20, 0) or "")
     local key = lname .. "=" .. tostring(value) .. "@" .. tostring(addon) .. tostring(where)
     local now = GetTime()
@@ -143,6 +158,7 @@ f:SetScript("OnEvent", function(_, event, a1, a2)
         DontPlayDumbDB.log = DontPlayDumbDB.log or {}
         DontPlayDumbDB.history = DontPlayDumbDB.history or {}
         DontPlayDumbDB.minimap = DontPlayDumbDB.minimap or { angle = 200 }
+        for name in pairs(DontPlayDumbDB.watch) do Learn(name) end
         f:UnregisterEvent("ADDON_LOADED")
         f:RegisterEvent("PLAYER_LOGIN")
         f:RegisterEvent("PLAYER_LOGOUT")
@@ -162,6 +178,8 @@ f:SetScript("OnEvent", function(_, event, a1, a2)
         C_Timer.After(0, function()
             if claimed[lname] then return end
             local now = C_CVar and C_CVar.GetCVar and C_CVar.GetCVar(a1) or a2
+            if known[lname] ~= nil and known[lname] == Norm(now) then return end
+            known[lname] = Norm(now)
             Record(a1, now, nil, nil)
             Say(("|cffffffff%s|r just changed to |cffffffff%s|r behind my back. Somebody's sneaky.")
                 :format(a1, tostring(now)))
@@ -176,6 +194,7 @@ SlashCmdList.DONTPLAYDUMB = function(msg)
     local watch = DontPlayDumbDB.watch
     if cmd == "watch" and arg ~= "" then
         watch[arg:lower()] = true
+        Learn(arg)
         Say("Eyes on |cffffffff" .. arg .. "|r. Nobody touches it without me knowing.")
     elseif cmd == "history" and ns.ToggleHistory then
         ns.ToggleHistory()
